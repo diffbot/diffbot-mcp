@@ -33,4 +33,8 @@ async def extract(
             return await db.extract(normalize_url(url), api=page_type or "analyze", fmt=format)
         except ExtractionError as error:
             # the API reports a failed extraction inside a 200 body
-            raise ToolError(f"Extraction error {error.error_code}: {error.error}. The page may be behind a login, a bot wall, or a JavaScript app; try a specific page_type such as 'article'.") from error
+            message = f"Extraction error {error.error_code}: {error.error}"
+            # only a failure after the fetch can come from the wrong structured type; markdown doesn't depend on it
+            if format == "json" and "error processing" in (error.error or "").lower():
+                message = f"{message.rstrip('.')}. If the page_type was wrong for this page, retry with a different one."
+            raise ToolError(message) from error

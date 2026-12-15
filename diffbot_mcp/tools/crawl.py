@@ -48,8 +48,6 @@ async def crawl(
     restrict_domain: Annotated[bool, "Stay on the seed's domain"] = True,
     url_crawl_pattern: Annotated[Optional[str], "Only visit URLs containing this"] = None,
     url_process_pattern: Annotated[Optional[str], "Only extract URLs containing this, e.g. /blog/"] = None,
-    obey_robots: Annotated[bool, "Honor robots.txt"] = False,
-    use_proxies: Annotated[bool, "Crawl with Diffbot proxy; try when site blocks the crawler"] = False,
     crawl_delay: Annotated[Optional[float], "Seconds between requests per domain"] = None,
     custom_headers: Annotated[Optional[str], "Extra HTTP headers, newline separated"] = None,
     page_type: Annotated[Optional[PageType], "Override auto-detection; rarely needed"] = None,
@@ -72,9 +70,8 @@ async def crawl(
             if format == "markdown":
                 api_url = f"{api_url}?mode=llm"
 
-            # The SDK sends booleans as 1/0 (an explicit obey_robots=False goes out as
-            # obeyRobots=0 since diffbot 3.4.1), and raises APIError when a create comes back
-            # as a 200 with errorCode (e.g. a job name over 30 characters).
+            # The SDK raises APIError when a create comes back as a 200 with errorCode
+            # (e.g. a job name over 30 characters).
             async for event in db.crawl(
                 url,
                 job_name=job_name,
@@ -83,8 +80,6 @@ async def crawl(
                 max_to_crawl=max_to_crawl,
                 max_to_process=max_to_process,
                 restrict_domain=restrict_domain,
-                obey_robots=obey_robots,
-                use_proxies=use_proxies,
                 url_crawl_pattern=url_crawl_pattern,
                 url_process_pattern=url_process_pattern,
                 custom_headers=custom_headers,
