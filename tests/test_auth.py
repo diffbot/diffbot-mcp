@@ -6,6 +6,7 @@ import time
 import httpx
 import httpx2
 import pytest
+from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
 from diffbot_mcp import api, auth
@@ -147,3 +148,47 @@ def test_introspection_is_cached(client, dashboard):
 def test_auth_disabled_without_issuer(monkeypatch):
     monkeypatch.delenv("DIFFBOT_OAUTH_ISSUER", raising=False)
     assert auth.build_auth() is None
+
+
+@pytest.fixture
+def token_env(monkeypatch, tmp_path):
+    """No env token and no credentials file unless a test sets one; stdio path (no HTTP request)."""
+    monkeypatch.delenv("DIFFBOT_API_TOKEN", raising=False)
+    monkeypatch.delenv("DIFFBOT_TOKEN", raising=False)
+    monkeypatch.setattr(api, "CREDENTIALS_PATH", tmp_path / "credentials")
+    return monkeypatch
+
+
+def test_api_token_env_preferred_over_legacy(token_env):
+    token_env.setenv("DIFFBOT_API_TOKEN", "api-token")
+    token_env.setenv("DIFFBOT_TOKEN", "legacy-token")
+    assert api.resolve_token() == "api-token"
+
+
+def test_api_token_env_alone(token_env):
+    token_env.setenv("DIFFBOT_API_TOKEN", "api-token")
+    assert api.resolve_token() == "api-token"
+
+
+@pytest.mark.parametrize("api_value", [None, "", "   "], ids=["unset", "empty", "blank"])
+def test_deprecated_diffbot_token_still_accepted(token_env, api_value):
+    if api_value is not None:
+        token_env.setenv("DIFFBOT_API_TOKEN", api_value)
+    token_env.setenv("DIFFBOT_TOKEN", "legacy-token")
+    assert api.resolve_token() == "legacy-token"
+
+
+def test_env_beats_credentials_file(token_env, tmp_path):
+    (tmp_path / "credentials").write_text("DIFFBOT_API_TOKEN=file-token\n")
+    token_env.setenv("DIFFBOT_TOKEN", "legacy-token")
+    assert api.resolve_token() == "legacy-token"
+
+
+def test_credentials_file_fallback(token_env, tmp_path):
+    (tmp_path / "credentials").write_text("# comment\nDIFFBOT_API_TOKEN='file-token'\n")
+    assert api.resolve_token() == "file-token"
+
+
+def test_missing_token_raises(token_env):
+    with pytest.raises(ToolError, match="DIFFBOT_API_TOKEN"):
+        api.resolve_token()

@@ -267,7 +267,7 @@ def run_query(query: str, model: str, server: pathlib.Path) -> Run:
         "--model", model,
     ]
     env = dict(os.environ)
-    env.setdefault("DIFFBOT_TOKEN", resolve_token())
+    env.setdefault("DIFFBOT_API_TOKEN", resolve_token())
     proc = subprocess.run(cmd, input=query, capture_output=True, text=True, timeout=CASE_TIMEOUT_SECONDS, cwd=ROOT, env=env)
 
     calls: List[dict] = []
