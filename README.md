@@ -89,7 +89,7 @@ MCP clients that support OAuth (Claude, Cursor, VS Code) can connect to `https:/
 Otherwise the server looks for a token in this order:
 
 1. `Authorization: Bearer <token>` header or `?token=<token>` query parameter (HTTP transport)
-2. `DIFFBOT_API_TOKEN` environment variable (the deprecated `DIFFBOT_TOKEN` is still read when `DIFFBOT_API_TOKEN` is unset; it will be removed in the next version of the MCP)
+2. `DIFFBOT_API_TOKEN` environment variable
 3. A `DIFFBOT_API_TOKEN=<token>` line in `~/.diffbot/credentials`, the same file the [`db` CLI](https://github.com/diffbot/diffbot-python) and diffbot-skills read, so one credential serves all three
 
 To enable OAuth on a self-hosted HTTP server, set:
@@ -118,7 +118,7 @@ https://mcp.diffbot.com/mcp?token=<YOUR_DIFFBOT_TOKEN>
 uvx diffbot-mcp
 ```
 
-`uvx` installs the package into its own environment and runs it. The process reads a token from `DIFFBOT_API_TOKEN` or `~/.diffbot/credentials`. `DIFFBOT_TOKEN` still works but is deprecated and will be removed in the next version of the MCP; rename it to `DIFFBOT_API_TOKEN`.
+`uvx` installs the package into its own environment and runs it. The process reads a token from `DIFFBOT_API_TOKEN` or `~/.diffbot/credentials`.
 
 ### Setup with MCP Clients
 

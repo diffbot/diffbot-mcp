@@ -17,7 +17,7 @@ strips the raw cursor:// and vscode: schemes):
            https://code.visualstudio.com/docs/copilot/guides/mcp-developer-guide
 
 No token belongs in a link: the hosted remote signs the user in over OAuth, and
-the local server reads DIFFBOT_API_TOKEN (or the deprecated DIFFBOT_TOKEN, removed in the next version) or ~/.diffbot/credentials.
+the local server reads DIFFBOT_API_TOKEN or ~/.diffbot/credentials.
 """
 
 import argparse

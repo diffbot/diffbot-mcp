@@ -5,7 +5,7 @@
   "settings": [
     {
       "name": "Diffbot API token",
-      "description": "A Diffbot API token. Get a free one at https://app.diffbot.com/get-started. Leave blank to use DIFFBOT_API_TOKEN from ~/.diffbot/credentials. Stored as the DIFFBOT_TOKEN variable for compatibility with existing installs; that name is deprecated in the server and this setting will move to DIFFBOT_API_TOKEN in the next version.",
+      "description": "A Diffbot API token. Get a free one at https://app.diffbot.com/get-started. Leave blank to use DIFFBOT_API_TOKEN from ~/.diffbot/credentials.",
       "envVar": "DIFFBOT_TOKEN",
       "sensitive": true
     }
