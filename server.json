@@ -42,8 +42,8 @@
       },
       "environmentVariables": [
         {
-          "name": "DIFFBOT_TOKEN",
-          "description": "Optional. Diffbot API token. Free token: https://app.diffbot.com/get-started. DIFFBOT_API_TOKEN or ~/.diffbot/credentials also work.",
+          "name": "DIFFBOT_API_TOKEN",
+          "description": "Optional. Diffbot API token. Free token: https://app.diffbot.com/get-started. ~/.diffbot/credentials also works.",
           "isRequired": false,
           "isSecret": true
         }

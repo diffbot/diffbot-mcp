@@ -89,7 +89,7 @@ MCP clients that support OAuth (Claude, Cursor, VS Code) can connect to `https:/
 Otherwise the server looks for a token in this order:
 
 1. `Authorization: Bearer <token>` header or `?token=<token>` query parameter (HTTP transport)
-2. `DIFFBOT_TOKEN` or `DIFFBOT_API_TOKEN` environment variable
+2. `DIFFBOT_API_TOKEN` environment variable
 3. A `DIFFBOT_API_TOKEN=<token>` line in `~/.diffbot/credentials`, the same file the [`db` CLI](https://github.com/diffbot/diffbot-python) and diffbot-skills read, so one credential serves all three
 
 To enable OAuth on a self-hosted HTTP server, set:
@@ -118,7 +118,7 @@ https://mcp.diffbot.com/mcp?token=<YOUR_DIFFBOT_TOKEN>
 uvx diffbot-mcp
 ```
 
-`uvx` installs the package into its own environment and runs it. The process reads a token from `DIFFBOT_TOKEN`, `DIFFBOT_API_TOKEN`, or `~/.diffbot/credentials`.
+`uvx` installs the package into its own environment and runs it. The process reads a token from `DIFFBOT_API_TOKEN` or `~/.diffbot/credentials`.
 
 ### Setup with MCP Clients
 
@@ -131,7 +131,7 @@ For a local process, this config works with Claude Desktop and most other MCP cl
             "command": "uvx",
             "args": ["diffbot-mcp"],
             "env": {
-                "DIFFBOT_TOKEN": "<YOUR_DIFFBOT_TOKEN>"
+                "DIFFBOT_API_TOKEN": "<YOUR_DIFFBOT_TOKEN>"
             }
         }
     }
@@ -151,7 +151,7 @@ For a Docker install, build the image with `docker build -t diffbot-mcp .` and u
                 "run",
                 "--rm",
                 "-i",
-                "-e", "DIFFBOT_TOKEN=<YOUR_DIFFBOT_TOKEN>",
+                "-e", "DIFFBOT_API_TOKEN=<YOUR_DIFFBOT_TOKEN>",
                 "diffbot-mcp"
             ]
         }
@@ -212,7 +212,7 @@ For a local server, this config prompts for the token instead of storing it in t
             "command": "uvx",
             "args": ["diffbot-mcp"],
             "env": {
-                "DIFFBOT_TOKEN": "${input:diffbot-api-key}"
+                "DIFFBOT_API_TOKEN": "${input:diffbot-api-key}"
             }
         }
 	},

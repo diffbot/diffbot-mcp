@@ -22,8 +22,8 @@ If your client cannot do OAuth, send the header `Authorization: Bearer <YOUR_DIF
 
 ## Option 2: local server with `uvx`
 
-Requires [uv](https://docs.astral.sh/uv/). The server reads its token from `DIFFBOT_TOKEN`,
-`DIFFBOT_API_TOKEN`, or `~/.diffbot/credentials`.
+Requires [uv](https://docs.astral.sh/uv/). The server reads its token from `DIFFBOT_API_TOKEN`
+or `~/.diffbot/credentials`.
 
 ```json
 {
@@ -31,7 +31,7 @@ Requires [uv](https://docs.astral.sh/uv/). The server reads its token from `DIFF
     "diffbot-mcp": {
       "command": "uvx",
       "args": ["diffbot-mcp"],
-      "env": { "DIFFBOT_TOKEN": "<YOUR_DIFFBOT_TOKEN>" }
+      "env": { "DIFFBOT_API_TOKEN": "<YOUR_DIFFBOT_TOKEN>" }
     }
   }
 }

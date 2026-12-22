@@ -10,9 +10,10 @@ from diffbot import AuthError, DiffbotAsync, DiffbotError, RateLimitError
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_access_token, get_http_request
 
-# DIFFBOT_TOKEN is this server's historical name; DIFFBOT_API_TOKEN and the credentials
-# file are what the db CLI and diffbot-skills read, so one credential serves both.
-TOKEN_ENV_VARS = ("DIFFBOT_TOKEN", "DIFFBOT_API_TOKEN")
+# DIFFBOT_API_TOKEN is the standard name, shared with the db CLI and diffbot-skills.
+# DIFFBOT_TOKEN is deprecated: still read when DIFFBOT_API_TOKEN is unset, but it will be
+# removed in the next version of the MCP.
+TOKEN_ENV_VARS = ("DIFFBOT_API_TOKEN", "DIFFBOT_TOKEN")
 CREDENTIALS_PATH = pathlib.Path.home() / ".diffbot" / "credentials"
 CREDENTIALS_KEY = "DIFFBOT_API_TOKEN"
 
@@ -20,7 +21,7 @@ REQUEST_TIMEOUT_SECONDS = 120
 
 MISSING_TOKEN = (
     "No Diffbot token found. On the HTTP transport pass it as 'Authorization: Bearer <token>' "
-    "or '?token=<token>'; otherwise set DIFFBOT_TOKEN or DIFFBOT_API_TOKEN in the environment, "
+    "or '?token=<token>'; otherwise set DIFFBOT_API_TOKEN in the environment, "
     f"or write '{CREDENTIALS_KEY}=<token>' to {CREDENTIALS_PATH}. "
     "Get a free token at https://app.diffbot.com/get-started"
 )

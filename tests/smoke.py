@@ -1,6 +1,6 @@
 """End-to-end smoke test against the live Diffbot APIs, driven through an in-process MCP client.
 
-Run with a token available to api.resolve_token (DIFFBOT_TOKEN, DIFFBOT_API_TOKEN, or
+Run with a token available to api.resolve_token (DIFFBOT_API_TOKEN, the deprecated DIFFBOT_TOKEN, or
 ~/.diffbot/credentials):
 
     env/bin/python tests/smoke.py
