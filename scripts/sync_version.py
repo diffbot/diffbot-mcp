@@ -6,6 +6,7 @@ pyproject.toml is the single source of truth. This script stamps its version int
   - gemini-extension.json: "version"
   - manifest.json: the top-level "version" (Claude Desktop / MCPB)
   - plugin.json: the top-level "version" (Agent Plugins manifest, read by cursor.directory)
+  - .cursor-plugin/plugin.json: the top-level "version" (Cursor / Grok Plugin Marketplace manifest)
   - diffbot_mcp/__init__.py: __version__
 
 The JSON files are edited in place, one "version" value at a time, so hand-written
@@ -40,6 +41,7 @@ SERVER_JSON = ROOT / "server.json"
 GEMINI_JSON = ROOT / "gemini-extension.json"
 MANIFEST_JSON = ROOT / "manifest.json"
 PLUGIN_JSON = ROOT / "plugin.json"
+CURSOR_PLUGIN_JSON = ROOT / ".cursor-plugin" / "plugin.json"
 MCP_JSON = ROOT / "mcp.json"
 DOT_MCP_JSON = ROOT / ".mcp.json"
 INIT_PY = ROOT / "diffbot_mcp" / "__init__.py"
@@ -103,9 +105,9 @@ def manifest_slots(data: dict) -> list[Slot]:
     ]
 
 
-def plugin_slots(data: dict) -> list[Slot]:
+def plugin_slots(data: dict, label: str = "plugin.json") -> list[Slot]:
     return [
-        Slot(f"plugin.json {path.lstrip('.')}", value, path == ".version")
+        Slot(f"{label} {path.lstrip('.')}", value, path == ".version")
         for path, value in walk_version_keys(data)
     ]
 
@@ -168,6 +170,10 @@ def sync(version: str, write: bool) -> list[str]:
 
     plugin = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))
     problems += stamp_json(PLUGIN_JSON, plugin_slots(plugin), version, write)
+    cursor_plugin = json.loads(CURSOR_PLUGIN_JSON.read_text(encoding="utf-8"))
+    problems += stamp_json(
+        CURSOR_PLUGIN_JSON, plugin_slots(cursor_plugin, ".cursor-plugin/plugin.json"), version, write
+    )
 
     problems += sync_mcp_copy(write)
 

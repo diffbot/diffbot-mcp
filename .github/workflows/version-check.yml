@@ -1,6 +1,7 @@
 name: Version check
 
-# Fails when server.json, gemini-extension.json, manifest.json, plugin.json or
+# Fails when server.json, gemini-extension.json, manifest.json, plugin.json,
+# .cursor-plugin/plugin.json or
 # diffbot_mcp/__init__.py disagree with the version in pyproject.toml, or when .mcp.json
 # stops matching mcp.json. Read-only, no secrets.
 on:
