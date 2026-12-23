@@ -46,7 +46,7 @@ def normalize_url(url: str) -> str:
     if "@" in parsed.netloc:  # catches user:pass@ and user@
         raise ValueError("Invalid URL: embedded credentials (user:pass@host) are not allowed.")
     try:
-        parsed.port
+        _ = parsed.port  # raises on a non-numeric or out-of-range port
     except ValueError:
         raise ValueError("Invalid URL: bad port.") from None
     return url  # the original string (plus prefix), so encoding and case are untouched

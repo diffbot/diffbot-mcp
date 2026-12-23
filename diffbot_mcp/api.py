@@ -62,7 +62,7 @@ def resolve_token() -> str:
         if access_token is not None and access_token.claims.get("diffbot_token"):
             return access_token.claims["diffbot_token"]
         auth_header = request.headers.get("Authorization", "")
-        if auth_header.lower().startswith("bearer "):
+        if auth_header.lower().startswith("bearer ") and auth_header[7:].strip():
             return auth_header[7:].strip()
         token = request.query_params.get("token")
         if token:

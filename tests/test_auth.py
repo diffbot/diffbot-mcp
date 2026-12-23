@@ -219,6 +219,12 @@ def test_http_anonymous_does_not_fall_through(server_tokens):
         api.resolve_token()
 
 
+def test_http_empty_bearer_does_not_fall_through(server_tokens):
+    fake_http_request(server_tokens, headers={"Authorization": "Bearer   "})
+    with pytest.raises(ToolError, match="No Diffbot token on this request"):
+        api.resolve_token()
+
+
 def test_http_bearer_and_query_token(server_tokens):
     fake_http_request(server_tokens, headers={"Authorization": "Bearer client"})
     assert api.resolve_token() == "client"
