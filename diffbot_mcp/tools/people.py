@@ -3,6 +3,7 @@ from typing import Annotated, List, Literal, Optional, Union
 from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
+from ..limits import MAX_SIZE
 from ..dql import DEFAULT_FIELDS, resolve_value, run
 from ..dql_builder import build, clause, compare, expand_titles, looks_like_domain, or_clause, parse_range, sort_clause, subquery
 
@@ -180,8 +181,8 @@ async def search_people(
     net_worth: Annotated[Optional[str], "Minimum net worth, e.g. '1B'"] = None,
     sort: Annotated[Optional[Sort], "Only if ordering is the question"] = None,
     leadership_of: Annotated[Optional[str], "Company domain or name: its CEO and founders"] = None,
-    size: Annotated[int, "Max rows"] = 10,
-    offset: Annotated[int, "Rows to skip"] = 0,
+    size: Annotated[int, f"Max rows, 1-{MAX_SIZE}"] = 10,
+    offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     if leadership_of:
         result = await run(build_leadership_query(leadership_of), size=1, format="json")

@@ -3,6 +3,7 @@ from typing import Annotated, List, Literal, Optional, Union
 from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
+from ..limits import MAX_SIZE
 from ..dql import DEFAULT_FIELDS, resolve_value, run
 from ..dql_builder import build, clause, compare, looks_like_domain, near_clause, or_clause, sort_clause, validate_date, subquery, parse_date_range, parse_range, split_near
 
@@ -141,8 +142,8 @@ async def search_organizations(
     similar_to: Annotated[Optional[str], "Anchor company for lookalikes"] = None,
     sort: Annotated[Optional[Sort], "Only if ordering is the question"] = None,
     facet: Annotated[Optional[str], "Bucket by field, e.g. categories.name"] = None,
-    size: Annotated[int, "Max rows"] = 10,
-    offset: Annotated[int, "Rows to skip"] = 0,
+    size: Annotated[int, f"Max rows, 1-{MAX_SIZE}"] = 10,
+    offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     min_revenue, max_revenue = parse_range(revenue, "revenue")
     min_employees, max_employees = parse_range(employees, "employees", integer=True)

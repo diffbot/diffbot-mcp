@@ -3,6 +3,7 @@ from typing import Annotated, List, Literal, Optional
 from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
+from ..limits import MAX_SIZE
 from ..dql import DEFAULT_FIELDS, clean_value, resolve_value, run
 from ..dql_builder import build, clause, compare, date_range, sort_clause, subquery, parse_range
 
@@ -196,8 +197,8 @@ async def search_deals(
     industry: Annotated[Optional[str], "Company's industry; free text ok"] = None,
     sort: Annotated[Optional[Sort], "Default newest; `largest` for biggest deals first"] = None,
     facet: Annotated[Optional[Facet], "Bucket by series, investors, or amount"] = None,
-    size: Annotated[int, "Max rows or buckets"] = 10,
-    offset: Annotated[int, "Rows to skip"] = 0,
+    size: Annotated[int, f"Max rows or buckets, 1-{MAX_SIZE}"] = 10,
+    offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     min_amount, max_amount = parse_range(amount, "amount")
     notes: List[str] = []

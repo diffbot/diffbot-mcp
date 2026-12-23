@@ -26,6 +26,11 @@ MISSING_TOKEN = (
     "Get a free token at https://app.diffbot.com/get-started"
 )
 
+MISSING_REQUEST_TOKEN = (
+    "No Diffbot token on this request. Pass it as 'Authorization: Bearer <token>' or '?token=<token>', "
+    "or sign in with OAuth. Get a free token at https://app.diffbot.com/get-started"
+)
+
 
 def _credentials_file_token() -> str:
     try:
@@ -40,7 +45,12 @@ def _credentials_file_token() -> str:
 
 
 def resolve_token() -> str:
-    """Per-request credentials first, then the environment, then the credentials file."""
+    """The caller's token for this tool call.
+
+    On the HTTP transport only the request's own credentials are used (OAuth, Bearer header or
+    ``?token=``); the server never spends its own environment or credentials-file token on an
+    anonymous caller. On stdio the order is the environment, then the credentials file.
+    """
     try:
         request = get_http_request()
     except RuntimeError:
@@ -57,6 +67,7 @@ def resolve_token() -> str:
         token = request.query_params.get("token")
         if token:
             return token
+        raise ToolError(MISSING_REQUEST_TOKEN)
 
     for var in TOKEN_ENV_VARS:
         token = os.getenv(var, "").strip()

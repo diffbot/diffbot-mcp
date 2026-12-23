@@ -1,0 +1,50 @@
+name: Live smoke
+
+# Calls the live Diffbot APIs with a real token: main pushes, manual runs, and the 1st and 15th
+# of each month only. Never on pull requests.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 1,15 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.repository == 'diffbot/diffbot-mcp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DIFFBOT_API_TOKEN: ${{ secrets.DIFFBOT_API_TOKEN }}
+    steps:
+      - name: Check for token
+        id: token
+        run: |
+          if [ -z "$DIFFBOT_API_TOKEN" ]; then
+            echo "::notice::DIFFBOT_API_TOKEN secret is not set; skipping the live smoke test."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install
+        if: steps.token.outputs.present == 'true'
+        run: pip install .
+      - name: Run live smoke test
+        if: steps.token.outputs.present == 'true'
+        run: python tests/live_smoke.py

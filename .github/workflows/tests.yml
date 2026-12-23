@@ -1,7 +1,7 @@
 name: Tests
 
-# Unit tests only (tests/test_*.py): no network, no Diffbot token. The live smoke test
-# (tests/smoke.py) and the routing eval stay manual.
+# Unit and contract tests (tests/test_*.py): no network, no Diffbot token. The live smoke test
+# runs in live-smoke.yml, never on pull requests.
 on:
   pull_request:
   push:
@@ -25,4 +25,4 @@ jobs:
       - name: Install
         run: pip install ".[dev]"
       - name: Run unit tests
-        run: pytest tests/test_auth.py tests/test_builder.py -q
+        run: pytest tests -q

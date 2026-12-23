@@ -3,6 +3,7 @@ from typing import Annotated, List, Optional
 from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
+from ..limits import MAX_SIZE
 from ..dql import DEFAULT_FIELDS, resolve_value, run
 from ..dql_builder import build, clause, compare, date_range, or_clause, subquery
 
@@ -89,8 +90,8 @@ async def search_news(
     sentiment_min: Annotated[Optional[float], "Document sentiment floor, -1..1"] = None,
     sentiment_max: Annotated[Optional[float], "Document sentiment ceiling, -1..1"] = None,
     mention_sentiment_max: Annotated[Optional[float], "Sentiment ceiling toward the one mention"] = None,
-    size: Annotated[int, "Max rows"] = 10,
-    offset: Annotated[int, "Rows to skip"] = 0,
+    size: Annotated[int, f"Max rows, 1-{MAX_SIZE}"] = 10,
+    offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     notes: List[str] = []
     if topic:
