@@ -86,8 +86,8 @@ def clean_row(row: Dict[str, str]) -> Dict[str, str]:
 
 # The SDK sends DQL as a POST with a JSON body, so a long query never hits a URL length limit.
 
-async def hits(db: DiffbotAsync, query: str) -> int:
-    return (await db.dql(query, size=0)).get("hits", 0)
+async def hits(db: DiffbotAsync, query: str, *, extra: Optional[Dict[str, Any]] = None) -> int:
+    return (await db.dql(query, size=0, extra=extra)).get("hits", 0)
 
 
 async def probe(queries: List[str]) -> List[dict]:
@@ -121,8 +121,11 @@ async def run(
     hits_only: bool = False,
     bare_type_check: bool = False,
     cap: bool = True,
+    extra: Optional[Dict[str, Any]] = None,
 ) -> dict:
     """Execute a DQL query and shape the response: a count, facet buckets, csv rows, or json entities.
+
+    extra holds additional DQL API parameters (e.g. searchArchive) sent with every request.
 
     Pass cap=False when the caller renders the entities into smaller rows, and cap those rows
     instead: a whole Person entity is 25-80k characters, so capping entities drops nearly all rows.
@@ -132,7 +135,7 @@ async def run(
     offset = max(0, offset)
     async with diffbot() as db:
         response = await _run(db, query, size=size, offset=offset, fields=fields, format=format,
-                              hits_only=hits_only, bare_type_check=bare_type_check)
+                              hits_only=hits_only, bare_type_check=bare_type_check, extra=extra)
     return cap_dql_rows(response) if cap else response
 
 
@@ -141,16 +144,16 @@ def cap_dql_rows(response: dict) -> dict:
 
 
 async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: Optional[str], format: str,
-               hits_only: bool, bare_type_check: bool) -> dict:
+               hits_only: bool, bare_type_check: bool, extra: Optional[Dict[str, Any]]) -> dict:
     if hits_only or size < 1:
-        return {"dql": query, "hits": await hits(db, query)}
+        return {"dql": query, "hits": await hits(db, query, extra=extra)}
 
     notes: List[str] = []
 
     # facet queries answer with aggregate buckets rather than entities, and the csv
     # export is empty for them, so they are read from the json response instead
     if is_facet(query):
-        result = await db.dql(query, size=max(size, 1))
+        result = await db.dql(query, size=max(size, 1), extra=extra)
         return {
             "dql": query,
             "hits": result.get("hits", 0),
@@ -170,18 +173,18 @@ async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: 
 
     tasks: Dict[str, Any] = {}
     if not similar:
-        tasks["count"] = db.dql(query, size=0)
+        tasks["count"] = db.dql(query, size=0, extra=extra)
     entity_type = query_type(query)
     # an unknown field path is silently ignored by the API and returns the unfiltered
     # type count, so the bare count is fetched alongside to make that visible. Article
     # is skipped: an unfiltered probe over the article index times out.
     if bare_type_check and not similar and entity_type and entity_type != "Article" and query.strip() != f"type:{entity_type}":
-        tasks["bare"] = db.dql(f"type:{entity_type}", size=0)
+        tasks["bare"] = db.dql(f"type:{entity_type}", size=0, extra=extra)
 
     if format == "json":
-        tasks["data"] = db.dql(query, size=size, from_=offset)
+        tasks["data"] = db.dql(query, size=size, from_=offset, extra=extra)
     else:
-        tasks["data"] = db.dql(query, size=size, from_=offset, format="csv", exportspec=fields or default_fields(query))
+        tasks["data"] = db.dql(query, size=size, from_=offset, format="csv", exportspec=fields or default_fields(query), extra=extra)
 
     values = await asyncio.gather(*tasks.values())
     outcome = dict(zip(tasks.keys(), values))
