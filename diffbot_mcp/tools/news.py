@@ -1,3 +1,4 @@
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, List, Optional
 
 from fastmcp.exceptions import ToolError
@@ -15,6 +16,24 @@ DESCRIPTION = (
     "strongest signal filter; if it returns nothing, retry the same words as text."
     " API docs: https://www.diffbot.com/docs/dql/"
 )
+
+# The default article index only holds recent crawls; dates further back need the full archive.
+ARCHIVE_AFTER_DAYS = 150
+
+
+def needs_archive(*dates: Optional[str], today: Optional[date] = None) -> bool:
+    """True when any of the YYYY-MM-DD dates is more than ARCHIVE_AFTER_DAYS before today (UTC)."""
+    cutoff = (today or datetime.now(timezone.utc).date()) - timedelta(days=ARCHIVE_AFTER_DAYS)
+    for value in dates:
+        if not value:
+            continue
+        try:
+            requested = date.fromisoformat(value.strip())
+        except ValueError:
+            continue  # not a calendar date, e.g. 2025-02-30; the query is left for the API to judge
+        if requested < cutoff:
+            return True
+    return False
 
 
 def build_news_query(
@@ -114,7 +133,12 @@ async def search_news(
     )
     notes.extend(build_notes)
 
-    result = await run(query, size=size, offset=offset, fields=DEFAULT_FIELDS["Article"])
+    extra = None
+    if needs_archive(since, until):
+        extra = {"searchArchive": 1}
+        notes.append(f"Date older than {ARCHIVE_AFTER_DAYS} days: searched the full article archive (searchArchive=1).")
+
+    result = await run(query, size=size, offset=offset, fields=DEFAULT_FIELDS["Article"], extra=extra)
     if result.get("hits") == 0 and mentions and not text:
         notes.append("No article carries that tag. Tag values are entity names that may not match; retry with the same words in text.")
     if notes:

@@ -6,7 +6,7 @@
     {
       "name": "Diffbot API token",
       "description": "A Diffbot API token. Get a free one at https://app.diffbot.com/get-started. Leave blank to use DIFFBOT_API_TOKEN from ~/.diffbot/credentials.",
-      "envVar": "DIFFBOT_TOKEN",
+      "envVar": "DIFFBOT_API_TOKEN",
       "sensitive": true
     }
   ],
