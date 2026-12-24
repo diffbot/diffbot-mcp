@@ -4,7 +4,7 @@ from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
 from ..limits import MAX_SIZE
-from ..dql import DEFAULT_FIELDS, resolve_value, run
+from ..dql import DEFAULT_FIELDS, cap_dql_rows, resolve_value, run
 from ..dql_builder import build, clause, compare, expand_titles, looks_like_domain, or_clause, parse_range, sort_clause, subquery
 
 DESCRIPTION = (
@@ -185,7 +185,7 @@ async def search_people(
     offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     if leadership_of:
-        result = await run(build_leadership_query(leadership_of), size=1, format="json")
+        result = await run(build_leadership_query(leadership_of), size=1, format="json", cap=False)
         records = result.get("results") or []
         if not records:
             return {"dql": result["dql"], "hits": result.get("hits"), "company": None, "ceo": None, "founders": [], "notes": ["No organization matched. Prefer the homepage domain over the name."]}
@@ -243,10 +243,11 @@ async def search_people(
     # with an employer or title filter the rendered job must be the one that matched, not
     # the primary one, so the records are read as json and the matching employment picked
     if employer or title:
-        result = await run(f"{query} {MATCHED_GET}", size=size, offset=offset, format="json", bare_type_check=True)
+        result = await run(f"{query} {MATCHED_GET}", size=size, offset=offset, format="json", bare_type_check=True, cap=False)
         titles = expand_titles(title or [])
         result["results"] = [render_person(entity, employer, titles, current) for entity in result.get("results") or []]
         result["dql"] = query
+        result = cap_dql_rows(result)
     else:
         result = await run(query, size=size, offset=offset, fields=DEFAULT_FIELDS["Person"], bare_type_check=True)
 

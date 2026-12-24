@@ -120,14 +120,24 @@ async def run(
     format: str = "csv",
     hits_only: bool = False,
     bare_type_check: bool = False,
+    cap: bool = True,
 ) -> dict:
-    """Execute a DQL query and shape the response: a count, facet buckets, csv rows, or json entities."""
+    """Execute a DQL query and shape the response: a count, facet buckets, csv rows, or json entities.
+
+    Pass cap=False when the caller renders the entities into smaller rows, and cap those rows
+    instead: a whole Person entity is 25-80k characters, so capping entities drops nearly all rows.
+    """
     if not hits_only:
         size = clamp_size(size)
     offset = max(0, offset)
     async with diffbot() as db:
-        return await _run(db, query, size=size, offset=offset, fields=fields, format=format,
-                          hits_only=hits_only, bare_type_check=bare_type_check)
+        response = await _run(db, query, size=size, offset=offset, fields=fields, format=format,
+                              hits_only=hits_only, bare_type_check=bare_type_check)
+    return cap_dql_rows(response) if cap else response
+
+
+def cap_dql_rows(response: dict) -> dict:
+    return cap_rows(response, "results", hint=DQL_HINT)
 
 
 async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: Optional[str], format: str,
@@ -141,7 +151,7 @@ async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: 
     # export is empty for them, so they are read from the json response instead
     if is_facet(query):
         result = await db.dql(query, size=max(size, 1))
-        return cap_rows({
+        return {
             "dql": query,
             "hits": result.get("hits", 0),
             "facet": True,
@@ -150,7 +160,7 @@ async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: 
                 "count": bucket.get("count"),
                 "query": bucket.get("callbackQuery"),
             } for bucket in (result.get("data") or [])[:size]],
-        }, "results", hint=DQL_HINT)
+        }
 
     # similarTo returns exactly `size` rows ranked by similarity and reports hits equal
     # to the size requested, so there is no meaningful total to fetch
@@ -194,7 +204,7 @@ async def _run(db: DiffbotAsync, query: str, *, size: int, offset: int, fields: 
     }
     if notes:
         response["notes"] = notes
-    return cap_rows(response, "results", hint=DQL_HINT)
+    return response
 
 
 # --- ontology ---------------------------------------------------------------------
