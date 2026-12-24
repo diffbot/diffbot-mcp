@@ -127,6 +127,71 @@ def call_tool(tool, arguments):
     return asyncio.run(go())
 
 
+BIG = "x" * 60_000  # a whole Person entity is 25-80k characters
+
+
+class EntityDB(FakeDB):
+    """Answers every json data query with full-size entities."""
+
+    def __init__(self, entity):
+        super().__init__()
+        self.entity = entity
+
+    async def dql(self, query, size=10, from_=0, **kw):
+        if size == 0 or kw.get("format") == "csv":
+            return await super().dql(query, size=size, from_=from_, **kw)
+        return {"hits": 1234, "data": [{"entity": {**self.entity, "id": f"E{i}"}} for i in range(size)]}
+
+
+@pytest.fixture
+def entity_db(monkeypatch):
+    def install(entity):
+        @asynccontextmanager
+        async def fake_diffbot(*args, **kwargs):
+            yield EntityDB(entity)
+
+        monkeypatch.setattr(dql_module, "diffbot", fake_diffbot)
+
+    return install
+
+
+def person(title="Nurse"):
+    return {"name": "n", "employments": [{"title": title, "isCurrent": True, "employer": {"name": "e", "summary": BIG}}]}
+
+
+def test_people_rows_are_not_cut_by_entity_size(entity_db):
+    entity_db(person())
+    out = call_tool("search_people", {"title": ["Nurse"], "size": 50}).structured_content
+    assert len(out["results"]) == out["returned"] == 50
+    assert "truncated" not in out
+
+
+def test_people_rows_are_still_capped(entity_db):
+    entity_db(person(title="Nurse " + "y" * 5000))
+    out = call_tool("search_people", {"title": ["Nurse"], "size": 100}).structured_content
+    assert out["truncated"] is True and 0 < len(out["results"]) == out["returned"] < 100
+    assert len(json.dumps(out)) <= MAX_OUTPUT_CHARS
+
+
+def test_leadership_of_reads_an_entity_over_the_cap(entity_db):
+    entity_db({"name": "Acme", "ceo": {"name": "c", "summary": BIG}, "founders": [{"name": "f", "summary": BIG}]})
+    out = call_tool("search_people", {"leadership_of": "acme.com"}).structured_content
+    assert out["company"] == "Acme" and out["ceo"] == "c" and out["founders"] == ["f"]
+
+
+def test_deals_by_industry_are_not_cut_by_entity_size(entity_db, monkeypatch):
+    async def resolved(kind, text, **kw):
+        return dql_module.Resolved("Robotics Companies", [], None)
+
+    monkeypatch.setattr(importlib.import_module("diffbot_mcp.tools.deals"), "resolve_value", resolved)
+    entity_db({"name": "Acme", "categories": [{"name": "Robotics Companies"}], "investments": [
+        {"series": "Series A", "amount": {"value": 5_000_000, "currency": "USD"}, "date": {"str": "d2026-02-01", "timestamp": 1769904000000},
+         "investors": [{"name": "i", "summary": BIG}]}]})
+    out = call_tool("search_deals", {"kind": "funding", "industry": "Robotics Companies", "size": 50}).structured_content
+    assert len(out["results"]) == out["returned"] == 50
+    assert "truncated" not in out
+
+
 def test_dql_tool_clamps(fake_db):
     db = fake_db()
     call_tool("dql", {"query": "type:Organization name:x", "size": 5000})

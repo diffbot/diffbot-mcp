@@ -4,7 +4,7 @@ from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
 from ..limits import MAX_SIZE
-from ..dql import DEFAULT_FIELDS, clean_value, resolve_value, run
+from ..dql import DEFAULT_FIELDS, cap_dql_rows, clean_value, resolve_value, run
 from ..dql_builder import build, clause, compare, date_range, sort_clause, subquery, parse_range
 
 DESCRIPTION = (
@@ -218,7 +218,7 @@ async def search_deals(
     )
 
     if mode == "industry":
-        result = await run(f"{query} {INDUSTRY_GET}", size=size, offset=offset, format="json", bare_type_check=True)
+        result = await run(f"{query} {INDUSTRY_GET}", size=size, offset=offset, format="json", bare_type_check=True, cap=False)
         conditions = dict(series=series, investor=investor, min_amount=min_amount, max_amount=max_amount, currency=currency, since=since, until=until)
         rows = []
         for entity in result.get("results") or []:
@@ -226,6 +226,7 @@ async def search_deals(
         result["dql"] = query
         result["results"] = rows
         result["returned"] = len(rows)
+        result = cap_dql_rows(result)
         notes.append("hits counts companies in the industry with a matching round; results list each matching round per company.")
     else:
         result = await run(query, size=size, offset=offset, fields=fields, bare_type_check=True)
