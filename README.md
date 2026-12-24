@@ -92,6 +92,8 @@ Otherwise the server looks for a token in this order:
 2. `DIFFBOT_API_TOKEN` environment variable
 3. A `DIFFBOT_API_TOKEN=<token>` line in `~/.diffbot/credentials`, the same file the [`db` CLI](https://github.com/diffbot/diffbot-python) and diffbot-skills read, so one credential serves all three
 
+On the HTTP transport only the request's own credentials (OAuth, Bearer header or `?token=`) are used. The server never falls back to its own `DIFFBOT_API_TOKEN` or credentials file, so a hosted server can't be used anonymously. Items 2–3 apply to the local stdio server.
+
 To enable OAuth on a self-hosted HTTP server, set:
 
 | Variable | Example |
@@ -232,8 +234,9 @@ For a local server, this config prompts for the token instead of storing it in t
 
 ```bash
 python3 -m venv env && env/bin/pip install -e '.[dev]'
-env/bin/python -m pytest tests/test_builder.py     # generated-DQL assertions, no network
+env/bin/python -m pytest tests                     # unit + contract tests, no network
 env/bin/python tests/smoke.py                      # one live call per tool, needs a token
+env/bin/python tests/live_smoke.py                 # trimmed live check, runs in CI on main and twice a month
 env/bin/python tests/eval_routing.py               # real questions through `claude -p`, asserts tool routing; costs model tokens
 MCP_TRANSPORT=http env/bin/python diffbot_mcp_server.py & ./test.sh   # HTTP transport smoke
 ```

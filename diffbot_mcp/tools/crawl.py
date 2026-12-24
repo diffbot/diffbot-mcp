@@ -8,7 +8,8 @@ from mcp.types import ToolAnnotations
 
 from ..api import diffbot
 from ..app import mcp
-from .extract import PageType, normalize_url
+from ..limits import CRAWL_HINT, MAX_CRAWL_RESULTS, cap_rows, clamp
+from .extract import PageType, require_url
 
 # jobStatus.status codes 0 and 7 mean the job is still in progress
 RUNNING_STATUS_CODES = (0, 7)
@@ -40,7 +41,7 @@ def job_summary(job: dict) -> dict:
 @mcp.tool(name="crawl", title="Crawl Website", description=DESCRIPTION, annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
 async def crawl(
     action: Annotated[Literal["start", "status", "urls", "results", "list", "delete"], "start needs url; others need job_name"] = "start",
-    url: Annotated[Optional[str], "Seed URL (start)"] = None,
+    url: Annotated[Optional[str], "Seed URL, http/https (start)"] = None,
     job_name: Annotated[Optional[str], "Job handle; generated on start if omitted"] = None,
     hops: Annotated[int, "Link depth from seed"] = 2,
     max_to_crawl: Annotated[int, "Max pages visited"] = 100,
@@ -52,18 +53,22 @@ async def crawl(
     custom_headers: Annotated[Optional[str], "Extra HTTP headers, newline separated"] = None,
     page_type: Annotated[Optional[PageType], "Override auto-detection; rarely needed"] = None,
     format: Annotated[Literal["markdown", "json"], "`markdown` for readable text; `json` for typed fields such as title, author, date, price, images"] = "markdown",
-    max_results: Annotated[int, "Max rows (urls, results)"] = 10,
-    offset: Annotated[int, "Rows to skip (urls, results)"] = 0,
+    max_results: Annotated[int, f"Max rows (urls, results), 1-{MAX_CRAWL_RESULTS}; larger values are clamped"] = 10,
+    offset: Annotated[int, "Rows to skip (urls, results), >= 0"] = 0,
 ) -> dict:
     if action not in ("start", "list") and not job_name:
         raise ToolError(f"job_name is required for action '{action}'")
 
+    max_results = clamp(max_results, 1, MAX_CRAWL_RESULTS)
+    offset = max(0, offset)
+    if action == "start":
+        if not url:
+            raise ToolError("url is required to start a crawl")
+        url = require_url(url)
+
     # creating a job is not idempotent, so the start call gets no retries
     async with diffbot(retry=False if action == "start" else None) as db:
         if action == "start":
-            if not url:
-                raise ToolError("url is required to start a crawl")
-            url = normalize_url(url)
             job_name = job_name or f"crawl-{int(time.time())}"
 
             api_url = f"{db.analyze_url}/{page_type or 'analyze'}"
@@ -113,19 +118,19 @@ async def crawl(
                         "status": (row.get("Crawl Status") or "unknown").strip(),
                         "crawled": (row.get("Crawled Time") or "").strip() or None,
                     })
-            return {
+            return cap_rows({
                 "job_name": job_name,
                 "total_urls": len(rows),
                 "offset": offset,
                 "urls": rows[offset:offset + max_results],
-            }
+            }, "urls", hint=CRAWL_HINT)
 
         # an unknown job raises JobError, which names the job
         response = await db.crawl_download(job_name)
 
-        return {
+        return cap_rows({
             "job_name": job_name,
             "total_results": len(response),
             "offset": offset,
             "results": response[offset:offset + max_results],
-        }
+        }, "results", hint=CRAWL_HINT)

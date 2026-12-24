@@ -3,6 +3,7 @@ from typing import Annotated, List, Literal, Optional
 from fastmcp.exceptions import ToolError
 
 from ..app import READ_ONLY, mcp
+from ..limits import MAX_SIZE
 from ..dql import PLACE_FIELDS, run
 from ..dql_builder import build, clause, compare, name_variants, near_clause, or_clause, sort_clause, parse_range, split_near
 
@@ -91,8 +92,8 @@ async def search_places(
     population: Annotated[Optional[str], "Range, e.g. '1M+', '10000-50000'"] = None,
     sort: Annotated[Optional[Sort], "Only if ordering is the question"] = None,
     facet: Annotated[Optional[Literal["placeType"]], "Bucket by place type"] = None,
-    size: Annotated[int, "Max rows"] = 10,
-    offset: Annotated[int, "Rows to skip"] = 0,
+    size: Annotated[int, f"Max rows, 1-{MAX_SIZE}"] = 10,
+    offset: Annotated[int, "Rows to skip, >= 0"] = 0,
 ) -> dict:
     near, radius = split_near(near)
     min_population, max_population = parse_range(population, "population", integer=True)

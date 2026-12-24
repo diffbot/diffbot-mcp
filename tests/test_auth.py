@@ -2,6 +2,7 @@
 
 import functools
 import time
+from types import SimpleNamespace
 
 import httpx
 import httpx2
@@ -192,3 +193,78 @@ def test_credentials_file_fallback(token_env, tmp_path):
 def test_missing_token_raises(token_env):
     with pytest.raises(ToolError, match="DIFFBOT_API_TOKEN"):
         api.resolve_token()
+
+
+# --- hosted HTTP vs stdio token resolution ---------------------------------------
+
+@pytest.fixture
+def server_tokens(monkeypatch, tmp_path):
+    """The server's own env and credentials-file tokens, which an anonymous HTTP caller must never use."""
+    monkeypatch.setenv("DIFFBOT_API_TOKEN", "server-env-token")
+    monkeypatch.delenv("DIFFBOT_TOKEN", raising=False)
+    (tmp_path / "credentials").write_text("DIFFBOT_API_TOKEN=server-file-token\n")
+    monkeypatch.setattr(api, "CREDENTIALS_PATH", tmp_path / "credentials")
+    return monkeypatch
+
+
+def fake_http_request(monkeypatch, headers=None, query_params=None):
+    request = SimpleNamespace(headers=headers or {}, query_params=query_params or {})
+    monkeypatch.setattr(api, "get_http_request", lambda: request)
+    monkeypatch.setattr(api, "get_access_token", lambda: None)
+
+
+def test_http_anonymous_does_not_fall_through(server_tokens):
+    fake_http_request(server_tokens)
+    with pytest.raises(ToolError, match="No Diffbot token on this request"):
+        api.resolve_token()
+
+
+def test_http_empty_bearer_does_not_fall_through(server_tokens):
+    fake_http_request(server_tokens, headers={"Authorization": "Bearer   "})
+    with pytest.raises(ToolError, match="No Diffbot token on this request"):
+        api.resolve_token()
+
+
+def test_http_bearer_and_query_token(server_tokens):
+    fake_http_request(server_tokens, headers={"Authorization": "Bearer client"})
+    assert api.resolve_token() == "client"
+    fake_http_request(server_tokens, query_params={"token": "q"})
+    assert api.resolve_token() == "q"
+
+
+def test_stdio_uses_env_then_file(server_tokens):
+    def no_request():
+        raise RuntimeError("no active HTTP request")
+
+    server_tokens.setattr(api, "get_http_request", no_request)
+    assert api.resolve_token() == "server-env-token"
+    server_tokens.delenv("DIFFBOT_API_TOKEN")
+    assert api.resolve_token() == "server-file-token"
+
+
+@pytest.fixture
+def open_client(monkeypatch, sent_tokens, server_tokens):
+    """Hosted HTTP server with OAuth off and server-side tokens configured."""
+    monkeypatch.delenv("DIFFBOT_OAUTH_ISSUER", raising=False)
+    monkeypatch.setattr(mcp, "auth", None)
+    with TestClient(mcp.http_app(stateless_http=True, json_response=True)) as test_client:
+        yield test_client
+
+
+def test_open_http_anonymous_call_is_refused(open_client, sent_tokens):
+    response = open_client.post("/mcp", json=CALL_EXTRACT, headers=HEADERS)
+    assert response.status_code == 200, response.text
+    result = response.json()["result"]
+    assert result["isError"] is True
+    assert "No Diffbot token" in result["content"][0]["text"]
+    assert sent_tokens == []
+
+
+def test_open_http_bearer_token(open_client, sent_tokens):
+    assert open_client.post("/mcp", json=CALL_EXTRACT, headers=bearer("client-token")).status_code == 200
+    assert sent_tokens == ["client-token"]
+
+
+def test_open_http_query_token(open_client, sent_tokens):
+    assert open_client.post("/mcp?token=client-token", json=CALL_EXTRACT, headers=HEADERS).status_code == 200
+    assert sent_tokens == ["client-token"]
