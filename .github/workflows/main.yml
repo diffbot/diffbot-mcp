@@ -11,7 +11,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync prod1
-      uses: burnett01/rsync-deployments@9.0.4
+      uses: burnett01/rsync-deployments@10.0.1
       with:
         switches: -avzr --delete
         remote_path: ${{ secrets.REMOTE_PATH }}
